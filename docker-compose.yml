@@ -1,0 +1,53 @@
+services:
+  3xui:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      args:
+        VCS_REF: "${VCS_REF:-unknown}"
+    container_name: 3xui_app
+    # hostname: yourhostname <- optional
+    volumes:
+      - $PWD/db/:/etc/x-ui/
+      - $PWD/cert/:/root/cert/
+    environment:
+      XRAY_VMESS_AEAD_FORCED: "false"
+      XUI_ENABLE_FAIL2BAN: "true"
+      # TEST ONLY: enables the admin-only Telegram client-preview switch.
+      # Remove this variable (or set it to "false") before production.
+      XUI_TG_BOT_TEST_MODE: "true"
+      XUI_MAIN_FOLDER: "/app"
+      # To use PostgreSQL instead of the default SQLite, run:
+      #   docker compose --profile postgres up -d
+      # and uncomment the two lines below.
+      # XUI_DB_TYPE: "postgres"
+      # XUI_DB_DSN: "postgres://xui:xui@postgres:5432/xui?sslmode=disable"
+    tty: true
+    ports:
+      - "2053:2053"
+      - "443:443"
+    restart: unless-stopped
+    networks:
+      - xui_net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: 3xui_postgres
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: xui
+      POSTGRES_PASSWORD: xui
+      POSTGRES_DB: xui
+    volumes:
+      - $PWD/pgdata/:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - xui_net
+
+networks:
+  xui_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.112.0/24
+          gateway: 172.30.112.1

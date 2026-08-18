@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+.env
+cert/
+db/
+pgdata/
+build/
+web/dist/
+*.tar
+*.tar.gz
+*.tgz
